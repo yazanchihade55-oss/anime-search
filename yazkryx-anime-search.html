@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yazkryx Anime Search</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --card: #111118;
+    --border: #1e1e2e;
+    --accent: #ff3c3c;
+    --accent2: #ff7c3c;
+    --text: #e8e8f0;
+    --muted: #555570;
+    --green: #3cffa0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+
+  /* BG grain */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    background-size: 200px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { max-width: 640px; margin: 0 auto; position: relative; z-index: 1; }
+
+  /* Header */
+  header { text-align: center; margin-bottom: 36px; padding-top: 16px; }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1;
+  }
+  .tagline {
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* Search card */
+  .search-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .field input, .field select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+  }
+  .field select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23555570' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+    cursor: pointer;
+  }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .btn-search {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    margin-top: 4px;
+  }
+  .btn-search:active { transform: scale(0.98); opacity: 0.85; }
+  .btn-search:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Status */
+  .status {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    padding: 12px 0;
+    display: none;
+  }
+  .status.show { display: block; }
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Results */
+  #results { display: flex; flex-direction: column; gap: 12px; }
+
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    animation: fadeUp 0.3s ease both;
+    transition: border-color 0.2s;
+  }
+  .result-card:hover { border-color: #2a2a3e; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-rank {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .result-rank.top { color: var(--accent); }
+
+  .result-title {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+
+  .result-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .badge {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+  .badge-seeds {
+    background: rgba(60, 255, 160, 0.1);
+    color: var(--green);
+    border: 1px solid rgba(60, 255, 160, 0.2);
+  }
+  .badge-size {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .badge-batch {
+    background: rgba(255, 124, 60, 0.1);
+    color: var(--accent2);
+    border: 1px solid rgba(255, 124, 60, 0.2);
+  }
+  .badge-group {
+    background: rgba(255, 60, 60, 0.1);
+    color: var(--accent);
+    border: 1px solid rgba(255, 60, 60, 0.2);
+  }
+
+  .result-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .btn-magnet, .btn-torrent {
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: opacity 0.2s, transform 0.1s;
+    text-align: center;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-magnet {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+  }
+  .btn-torrent {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-magnet:active, .btn-torrent:active { transform: scale(0.97); opacity: 0.8; }
+
+  /* Copy toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--green);
+    color: #000;
+    font-weight: 600;
+    font-size: 13px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 36px; margin-bottom: 12px; }
+  .empty p { font-size: 14px; line-height: 1.6; }
+
+  /* CORS notice */
+  .cors-note {
+    background: rgba(255,124,60,0.08);
+    border: 1px solid rgba(255,124,60,0.2);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 12px;
+    color: var(--accent2);
+    margin-bottom: 16px;
+    line-height: 1.6;
+    display: none;
+  }
+  .cors-note.show { display: block; }
+
+  footer {
+    text-align: center;
+    margin-top: 48px;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">YAZKRYX</div>
+    <div class="tagline">Anime Torrent Finder · nyaa.si</div>
+  </header>
+
+  <div class="search-card">
+    <div class="field">
+      <label>Anime Name</label>
+      <input type="text" id="animeName" placeholder="z.B. Dragon Ball Z, Demon Slayer" autocomplete="off" />
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>Staffel (0 = keine)</label>
+        <input type="number" id="season" value="0" min="0" max="30" />
+      </div>
+      <div class="field">
+        <label>Episode</label>
+        <input type="number" id="episode" value="1" min="1" max="9999" />
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>Qualität</label>
+        <select id="quality">
+          <option value="">Alle</option>
+          <option value="1080" selected>1080p</option>
+          <option value="720">720p</option>
+          <option value="480">480p</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Sprache</label>
+        <select id="language">
+          <option value="">Alle</option>
+          <option value="raw">RAW (kein Sub)</option>
+          <option value="sub">SUB</option>
+          <option value="dub">DUB</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn-search" id="searchBtn" onclick="doSearch()">SUCHEN</button>
+  </div>
+
+  <div class="cors-note" id="corsNote">
+    ⚠️ Browser blockiert direkte nyaa.si Anfragen (CORS). 
+    Öffne diese Seite über einen CORS-Proxy oder nutze den Link unten um direkt auf nyaa.si zu suchen.<br><br>
+    <strong><a id="nyaaDirectLink" href="#" target="_blank">→ Direkt auf nyaa.si suchen</a></strong>
+  </div>
+
+  <div class="status" id="status">
+    <span class="spinner"></span> Suche auf nyaa.si...
+  </div>
+
+  <div id="results"></div>
+
+  <footer>
+    Made by <a href="https://tiktok.com/@yjxeditd" target="_blank">@yjxeditd</a> · Yazkryx
+  </footer>
+</div>
+
+<div class="toast" id="toast">✓ Kopiert!</div>
+
+<script>
+const CORS_PROXIES = [
+  'https://corsproxy.io/?',
+  'https://api.allorigins.win/raw?url=',
+];
+
+async function fetchWithProxy(url) {
+  for (const proxy of CORS_PROXIES) {
+    try {
+      const r = await fetch(proxy + encodeURIComponent(url), { signal: AbortSignal.timeout(8000) });
+      if (r.ok) return await r.text();
+    } catch {}
+  }
+  throw new Error('CORS_BLOCKED');
+}
+
+function buildNyaaUrl(query) {
+  const params = new URLSearchParams({ f: '0', c: '1_2', q: query, s: 'seeders', o: 'desc' });
+  return `https://nyaa.si/?${params}`;
+}
+
+function buildQuery(name, season, ep) {
+  const ep2 = String(ep).padStart(2, '0');
+  const ep3 = String(ep).padStart(3, '0');
+
+  const seasonVariants = season > 0 ? [
+    `S${String(season).padStart(2,'0')}`,
+    `Season ${season}`,
+  ] : [''];
+
+  const queries = [];
+  for (const sv of seasonVariants) {
+    const prefix = sv ? `${name} ${sv}` : name;
+    queries.push(`${prefix} - ${ep2}`);
+    queries.push(`${prefix} - ${ep3}`);
+    queries.push(`${prefix}`);
+  }
+  queries.push(name);
+  return queries;
+}
+
+function scoreTorrent(title, seeders) {
+  const t = title.toLowerCase();
+  let score = seeders * 2;
+
+  const qmap = { '1080p': 40, '1080': 35, '720p': 20, '720': 15, '480p': 5 };
+  for (const [k, v] of Object.entries(qmap)) {
+    if (t.includes(k)) { score += v; break; }
+  }
+
+  const groups = ['subsplease', 'erai-raws', 'asw', 'judas', 'lostYears', 'ember'];
+  for (let i = 0; i < groups.length; i++) {
+    if (t.includes(groups[i])) { score += Math.max(30 - i * 4, 5); break; }
+  }
+
+  if (t.includes('hevc') || t.includes('x265')) score += 10;
+  if (t.includes('batch') || t.includes('complete')) score += 5; // batches still valid
+  return score;
+}
+
+function detectGroup(title) {
+  const t = title.toLowerCase();
+  const groups = ['SubsPlease', 'Erai-raws', 'ASW', 'Judas', 'EMBER', 'Reaktor', 'LostYears'];
+  return groups.find(g => t.includes(g.toLowerCase())) || null;
+}
+
+function hasEpisode(title, ep) {
+  const t = title.toLowerCase();
+  const ep2 = String(ep).padStart(2, '0');
+  const ep3 = String(ep).padStart(3, '0');
+  const patterns = [
+    `- ${ep2}`, `-${ep2}`, `e${ep2}`, `ep${ep2}`,
+    `- ${ep3}`, `e${ep3}`, ` ${ep2} `, `_${ep2}_`,
+    `[${ep2}]`, `[${ep3}]`, ` ${ep} `, `_${ep}_`,
+  ];
+  return patterns.some(p => t.includes(p.toLowerCase()));
+}
+
+function isBatch(title) {
+  const t = title.toLowerCase();
+  return ['batch','complete','bd','bluray'].some(k => t.includes(k));
+}
+
+function parseResults(html, name, ep, qual, lang) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, 'text/html');
+  const rows = doc.querySelectorAll('table.torrent-list tbody tr');
+  const results = [];
+
+  const nameWords = name.toLowerCase().split(' ');
+
+  rows.forEach(row => {
+    const cols = row.querySelectorAll('td');
+    if (cols.length < 8) return;
+
+    // Get title
+    let title = '';
+    cols[1].querySelectorAll('a').forEach(a => {
+      if (!a.className && !title) title = a.textContent.trim();
+    });
+    if (!title) return;
+
+    const tl = title.toLowerCase();
+
+    // Must contain all name words
+    if (!nameWords.every(w => tl.includes(w))) return;
+
+    // Language filter
+    if (lang === 'raw' && (tl.includes('sub') || tl.includes('dubbed') || tl.includes('[en]'))) return;
+    if (lang === 'dub' && !tl.includes('dub')) return;
+    if (lang === 'sub' && tl.includes('raw')) return;
+
+    // Quality filter (soft)
+    if (qual && !title.includes(qual) && results.filter(r => title.includes(qual)).length > 3) return;
+
+    // Get links
+    let magnetLink = '', torrentLink = '';
+    cols[1].querySelectorAll('a').forEach(a => {
+      const href = a.href || '';
+      if (href.startsWith('magnet:')) magnetLink = href;
+      if (href.includes('/download/') && href.endsWith('.torrent')) torrentLink = href;
+    });
+    cols[2].querySelectorAll('a').forEach(a => {
+      const href = a.href || '';
+      if (href.startsWith('magnet:') && !magnetLink) magnetLink = href;
+      if (href.endsWith('.torrent') && !torrentLink) torrentLink = 'https://nyaa.si' + new URL(href).pathname;
+    });
+    if (!magnetLink && !torrentLink) return;
+
+    const seeders = parseInt(cols[5]?.textContent?.trim() || '0') || 0;
+    const size    = cols[3]?.textContent?.trim() || '';
+
+    const epMatch = hasEpisode(title, ep);
+    const batch   = isBatch(title);
+    const group   = detectGroup(title);
+    let score = scoreTorrent(title, seeders);
+    if (epMatch) score += 30;
+    if (batch && !epMatch) score += 5;
+    if (!batch && !epMatch) score -= 20;
+
+    results.push({ title, magnetLink, torrentLink, seeders, size, score, epMatch, batch, group });
+  });
+
+  return results.sort((a, b) => b.score - a.score);
+}
+
+function showToast(msg = '✓ Kopiert!') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => showToast('✓ Kopiert!'));
+}
+
+function renderResults(results, ep) {
+  const container = document.getElementById('results');
+  if (!results.length) {
+    container.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">🔍</div>
+        <p>Keine Ergebnisse gefunden.<br>Versuch einen kürzeren Namen oder Staffel auf 0 setzen.</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = results.slice(0, 8).map((r, i) => {
+    const isTop = i === 0;
+    const rankLabel = isTop ? '★ BESTER TREFFER' : `#${i + 1}`;
+    const batchBadge = r.batch ? `<span class="badge badge-batch">📦 Batch</span>` : '';
+    const groupBadge = r.group ? `<span class="badge badge-group">${r.group}</span>` : '';
+    const epBadge = r.epMatch ? `<span class="badge badge-seeds">EP ${String(ep).padStart(2,'0')} ✓</span>` : '';
+
+    const magnetBtn = r.magnetLink
+      ? `<button class="btn-magnet" onclick="copyText('${r.magnetLink.replace(/'/g,"\\'")}')">🧲 Magnet kopieren</button>`
+      : `<span></span>`;
+
+    const torrentBtn = r.torrentLink
+      ? `<a class="btn-torrent" href="${r.torrentLink}" target="_blank">⬇ .torrent öffnen</a>`
+      : `<span></span>`;
+
+    return `
+      <div class="result-card" style="animation-delay:${i * 0.05}s">
+        <div class="result-rank ${isTop ? 'top' : ''}">${rankLabel}</div>
+        <div class="result-title">${r.title}</div>
+        <div class="result-meta">
+          <span class="badge badge-seeds">🌱 ${r.seeders} Seeds</span>
+          <span class="badge badge-size">${r.size}</span>
+          ${epBadge}${batchBadge}${groupBadge}
+        </div>
+        <div class="result-btns">
+          ${magnetBtn}
+          ${torrentBtn}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function doSearch() {
+  const name    = document.getElementById('animeName').value.trim();
+  const season  = parseInt(document.getElementById('season').value) || 0;
+  const ep      = parseInt(document.getElementById('episode').value) || 1;
+  const qual    = document.getElementById('quality').value;
+  const lang    = document.getElementById('language').value;
+
+  if (!name) {
+    document.getElementById('animeName').focus();
+    return;
+  }
+
+  const btn = document.getElementById('searchBtn');
+  const status = document.getElementById('status');
+  const corsNote = document.getElementById('corsNote');
+  const container = document.getElementById('results');
+
+  btn.disabled = true;
+  status.classList.add('show');
+  corsNote.classList.remove('show');
+  container.innerHTML = '';
+
+  const queries = buildQuery(name, season, ep);
+  let allResults = [];
+
+  try {
+    for (const q of queries.slice(0, 3)) {
+      const url = buildNyaaUrl(q);
+      try {
+        const html = await fetchWithProxy(url);
+        const parsed = parseResults(html, name, ep, qual, lang);
+        for (const r of parsed) {
+          if (!allResults.find(x => x.title === r.title)) allResults.push(r);
+        }
+        if (allResults.filter(r => r.epMatch).length >= 3) break;
+      } catch {}
+    }
+
+    allResults.sort((a, b) => b.score - a.score);
+    renderResults(allResults, ep);
+
+  } catch (err) {
+    // CORS blocked — show direct link
+    const q = queries[0];
+    const directUrl = buildNyaaUrl(q);
+    document.getElementById('nyaaDirectLink').href = directUrl;
+    corsNote.classList.add('show');
+    container.innerHTML = '';
+  }
+
+  status.classList.remove('show');
+  btn.disabled = false;
+}
+
+// Enter key
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') doSearch();
+});
+</script>
+</body>
+</html>
